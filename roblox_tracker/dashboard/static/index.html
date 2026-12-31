@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TheCollector</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--panel2:#1e222b;--line:#2a2f3a;--text:#e7e9ee;--muted:#9aa3b2;--accent:#4f8cff;--good:#3ecf8e;--bad:#ff6b6b;--warn:#f5b84a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:24px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;letter-spacing:.3px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit}
+nav button.on,nav button:hover{background:var(--panel2);color:var(--text)}
+main{padding:20px 24px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.on{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card .v{font-size:24px;font-weight:650}.card .l{color:var(--muted);font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.panel h3{margin:0 0 10px;font-size:15px}
+.muted{color:var(--muted)}.small{font-size:12px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:12px}
+.filters label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}
+input,select{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 9px;font:inherit}
+input[type=number]{width:110px}
+button.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit}
+button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--muted);font-weight:500;font-size:12px;cursor:pointer;position:sticky;top:0;background:var(--panel)}
+th.l,td.l{text-align:left}
+tbody tr:hover{background:var(--panel2);cursor:pointer}
+td img{width:28px;height:28px;border-radius:6px;vertical-align:middle;margin-right:8px;background:#222}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--panel2);font-size:12px}
+.score{display:inline-block;min-width:34px;text-align:center;padding:1px 6px;border-radius:6px;font-weight:600}
+.bar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;min-width:80px}
+.bar>i{display:block;height:100%;background:var(--accent)}
+.pager{display:flex;gap:8px;align-items:center;margin-top:10px}
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;overflow:auto;z-index:10;padding:30px 12px}
+#modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:1100px;width:100%;padding:20px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 16px;margin:12px 0}
+.kv div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:3px 0}
+.kv span:first-child{color:var(--muted)}
+.help{background:var(--panel2);border-left:3px solid var(--accent);padding:10px 12px;border-radius:6px;color:var(--muted);font-size:13px;margin-bottom:12px}
+.err{color:var(--bad)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎮 TheCollector</h1>
+  <nav id="nav">
+    <button data-t="overview" class="on">Vue d'ensemble</button>
+    <button data-t="games">Jeux</button>
+    <button data-t="genres">Genres</button>
+    <button data-t="proba">Probabilités</button>
+    <button data-t="plan">Plan de jeu</button>
+    <button data-t="crawl">Collecte</button>
+    <button data-t="nouveau">Nouveau jeu</button>
+  </nav>
+</header>
+<main>
+<!-- ============ NOUVEAU JEU ============ -->
+<section id="nouveau" class="tab">
+  <div class="panel">
+    <h3>Nouveau jeu : écris l'objectif, TheCollector prépare le topo (sans IA)</h3>
+    <textarea id="nj-obj" rows="3" style="width:100%;font:inherit;padding:8px" placeholder="ex. jeu 16+, mobile, 2 semaines de travail, thème ragdoll"></textarea>
+    <p>Thème : <select id="nj-theme"><option value="">trouver dans l'objectif</option></select>
+      <button id="nj-go" style="padding:8px 16px;font:inherit;cursor:pointer">Préparer le topo</button></p>
+    <p class="muted small" id="nj-info"></p>
+  </div>
+  <iframe id="nj-frame" style="width:100%;height:80vh;border:0;border-radius:12px;background:#fff;display:none"></iframe>
+</section>
+<!-- ============ VUE D'ENSEMBLE ============ -->
+<section id="overview" class="tab on">
+  <div class="cards" id="ov-cards"></div>
+  <div class="grid2">
+    <div class="panel"><h3>Répartition des jeux par joueurs connectés</h3><canvas id="ch-dist" height="200"></canvas>
+      <p class="muted small">La grande majorité des jeux Roblox a 0 joueur. C'est normal, et c'est ce qui rend les probabilités intéressantes.</p></div>
+    <div class="panel"><h3>Joueurs connectés par genre</h3><canvas id="ch-genre" height="200"></canvas></div>
+  </div>
+  <div class="panel"><h3>Jeux qui montent (visites / jour récentes, ≥ 2 relevés espacés de 3 h)</h3><div class="tablewrap"><table id="ov-rising"></table></div></div>
+</section>
+
+<!-- ============ JEUX ============ -->
+<section id="games" class="tab">
+  <div class="filters">
+    <label>Recherche<input id="f-q" placeholder="nom ou créateur"></label>
+    <label>Genre<select id="f-genre"><option value="">Tous</option></select></label>
+    <label>Joueurs min<input id="f-minp" type="number"></label>
+    <label>Joueurs max<input id="f-maxp" type="number"></label>
+    <label>Visites min<input id="f-minv" type="number"></label>
+    <label>Âge max (jours)<input id="f-age" type="number"></label>
+    <label>Qualité min<input id="f-qual" type="number" placeholder="0-100"></label>
+    <label>Échantillon<select id="f-sample"><option value="">Tous les jeux</option><option value="random">Aléatoire seulement</option></select></label>
+    <label>Conception<select id="f-rev"><option value="">Tous</option><option value="1">Notés seulement</option></select></label>
+    <button class="btn" id="f-go">Filtrer</button>
+  </div>
+  <div class="panel"><div class="muted small" id="g-count"></div><div class="tablewrap"><table id="g-table"></table></div>
+    <div class="pager"><button class="btn ghost" id="pg-prev">◀</button><span id="pg-info" class="muted"></span><button class="btn ghost" id="pg-next">▶</button></div></div>
+</section>
+
+<!-- ============ GENRES ============ -->
+<section id="genres" class="tab">
+  <div class="help">Offre (nb de jeux) face à la demande (joueurs). Ce qu'il faut regarder : la <b>part des jeux à 100+ joueurs</b>, ta probabilité de base de réussir dans ce genre. Puis la même part <b>parmi les jeux récents</b> : si elle reste haute, la porte est encore ouverte.</div>
+  <div class="filters"><label>Échantillon<select id="gn-sample"><option value="">Tous les jeux</option><option value="random">Aléatoire seulement (non biaisé)</option></select></label>
+    <label>Visites min<input id="gn-minv" type="number" value="1"></label><button class="btn" id="gn-go">Actualiser</button></div>
+  <div class="panel"><canvas id="ch-scatter" height="110"></canvas><p class="muted small">Axe X : nombre de jeux (concurrence). Axe Y : joueurs moyens par jeu. Taille de la bulle : joueurs totaux. En haut à gauche = forte demande, peu d'offre.</p></div>
+  <div class="panel tablewrap"><table id="gn-table"></table></div>
+</section>
+
+<!-- ============ PROBABILITÉS ============ -->
+<section id="proba" class="tab">
+  <div class="help">Choisis un objectif, par exemple « 1 000 joueurs connectés ». L'appli calcule quelle part des jeux l'atteint, puis comment cette part change selon chaque caractéristique (genre, nb de passes, mises à jour…). <b>Lift</b> = combien de fois plus de chances que la moyenne. Pour des probabilités honnêtes, utilise <b>l'échantillon aléatoire</b> : les recherches et les classements surreprésentent les jeux qui marchent. Une corrélation ne prouve pas une cause.</div>
+  <div class="filters">
+    <label>Objectif<select id="p-metric">
+      <option value="playing">Joueurs connectés</option><option value="playing_peak">Pic de joueurs (7 j)</option>
+      <option value="visits">Visites totales</option><option value="favorites">Favoris</option>
+      <option value="visits_per_day">Visites / jour (moyenne vie)</option></select></label>
+    <label>Seuil ≥<input id="p-thr" type="number" value="100"></label>
+    <label>Analyser par<select id="p-dim"></select></label>
+    <label>Genre<select id="p-genre"><option value="">Tous</option></select></label>
+    <label>Âge max (jours)<input id="p-age" type="number" placeholder="ex. 365"></label>
+    <label>Visites min<input id="p-minv" type="number" value="1"></label>
+    <label>Échantillon<select id="p-sample"><option value="">Tous les jeux</option><option value="random">Aléatoire seulement</option></select></label>
+    <label>Taille min groupe<input id="p-minn" type="number" value="20"></label>
+    <button class="btn" id="p-go">Calculer</button>
+  </div>
+  <div class="cards" id="p-cards"></div>
+  <div class="grid2">
+    <div class="panel"><h3 id="p-dtitle">Détail</h3><canvas id="ch-proba" height="220"></canvas><div class="tablewrap"><table id="p-detail"></table></div></div>
+    <div class="panel"><h3>Ce qui augmente le plus les chances</h3><div class="tablewrap"><table id="p-top"></table></div>
+      <h3 style="margin-top:18px">Ce qui les diminue le plus</h3><div class="tablewrap"><table id="p-worst"></table></div></div>
+  </div>
+</section>
+
+<!-- ============ PLAN DE JEU ============ -->
+<section id="plan" class="tab">
+  <div class="help">Choisis un <b>genre</b> et un <b>objectif</b>. L'appli compare, dans ce genre, les jeux qui atteignent l'objectif (<b>gagnants</b>) à ceux qui échouent (<b>perdants</b>) et en tire une recette : réglages médians, passes et prix, badges, style, boucles de rétention… Plus l'écart gagnants / perdants est grand, plus le critère compte. Ce sont des corrélations : à confronter aux <b>jeux modèles</b>, à étudier en vrai.</div>
+  <div class="filters">
+    <label>Genre<select id="pl-genre"><option value="">Tous</option></select></label>
+    <label>Objectif<select id="pl-metric">
+      <option value="playing">Joueurs connectés</option><option value="playing_peak">Pic de joueurs (7 j)</option>
+      <option value="visits">Visites totales</option><option value="favorites">Favoris</option>
+      <option value="visits_per_day">Visites / jour (moyenne vie)</option></select></label>
+    <label>Seuil ≥<input id="pl-thr" type="number" value="100"></label>
+    <label>Visites min<input id="pl-minv" type="number" value="1000"></label>
+    <label>Âge max (jours)<input id="pl-age" type="number" placeholder="ex. 730"></label>
+    <label>Échantillon<select id="pl-sample"><option value="">Tous les jeux</option><option value="random">Aléatoire seulement</option></select></label>
+    <button class="btn" id="pl-go">Construire le plan</button>
+  </div>
+  <div id="pl-warn"></div>
+  <div class="cards" id="pl-cards"></div>
+  <div class="grid2">
+    <div class="panel"><h3>Réglages médians : gagnants vs perdants</h3><div class="tablewrap"><table id="pl-num"></table></div></div>
+    <div class="panel"><h3>Jeux modèles à étudier (meilleur succès / ancienneté)</h3><div class="tablewrap"><table id="pl-models"></table></div></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h3>Fourchettes de prix des passes (part des passes)</h3><canvas id="ch-plprice" height="170"></canvas>
+      <h3 style="margin-top:14px">Passes les plus fréquents chez les gagnants</h3><div class="tablewrap"><table id="pl-pnames"></table></div></div>
+    <div class="panel"><h3>Entonnoir des badges (médiane, % du badge le plus obtenu)</h3><canvas id="ch-plfunnel" height="170"></canvas>
+      <h3 style="margin-top:14px">Mots fréquents dans les titres</h3><div class="tablewrap"><table id="pl-words"></table></div></div>
+  </div>
+  <div class="panel"><h3>Caractéristiques dominantes</h3><div id="pl-cats" class="grid2"></div></div>
+</section>
+
+<!-- ============ COLLECTE ============ -->
+<section id="crawl" class="tab">
+  <div class="cards" id="cr-cards"></div>
+  <div class="grid2">
+    <div class="panel"><h3>Jeux par source de découverte</h3><div class="tablewrap"><table id="cr-sources"></table></div>
+      <h3 style="margin-top:16px">Échantillonnage aléatoire d'IDs</h3><div class="tablewrap"><table id="cr-probes"></table></div></div>
+    <div class="panel"><h3>Dernières collectes</h3><div class="tablewrap"><table id="cr-runs"></table></div></div>
+  </div>
+  <p class="muted small">Pour faire grossir la base, lance <code>lancer_collecte.bat</code> (ou <code>python -m roblox_tracker crawl</code>) et laisse tourner.</p>
+</section>
+</main>
+
+<div id="modal"><div class="box" id="mbox"></div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const api = async (p, q={}) => {
+  const u = new URL(p, location.origin);
+  Object.entries(q).forEach(([k,v]) => { if (v!=='' && v!=null) u.searchParams.set(k, v) });
+  const r = await fetch(u); const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+};
+const nf = new Intl.NumberFormat('fr-FR');
+const n = v => v==null ? '–' : (Math.abs(v)>=1e9 ? (v/1e9).toFixed(1)+' Md' : Math.abs(v)>=1e6 ? (v/1e6).toFixed(1)+' M' : Math.abs(v)>=1e4 ? (v/1e3).toFixed(1)+' k' : nf.format(Math.round(v*100)/100));
+const pct = (v,d=1) => v==null ? '–' : (v*100).toFixed(d)+' %';
+const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const scoreCell = v => { if (v==null) return '–'; const h = Math.round(v*1.2); return `<span class="score" style="background:hsl(${h} 60% 30%)">${Math.round(v)}</span>` };
+const charts = {};
+function chart(id, cfg){ if (charts[id]) charts[id].destroy(); if (!window.Chart) return; charts[id] = new Chart(document.getElementById(id), cfg); }
+if (window.Chart){ Chart.defaults.color = '#9aa3b2'; Chart.defaults.borderColor = '#2a2f3a'; }
+
+// ---------- onglets
+async function loadNouveau(){
+  const sel=$('#nj-theme'); if(sel.options.length<=1){ const t=await (await fetch('/api/themes')).json(); t.forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=x;sel.appendChild(o);}); }
+  $('#nj-go').onclick=async()=>{ $('#nj-info').textContent='Préparation du topo...';
+    const r=await (await fetch('/api/topo?objectif='+encodeURIComponent($('#nj-obj').value)+'&theme='+encodeURIComponent(sel.value))).json();
+    if(r.error){ $('#nj-info').textContent='Erreur : '+r.error; return; }
+    $('#nj-info').textContent='Topo prêt. Version pour Claude : '+r.md;
+    const f=$('#nj-frame'); f.style.display='block'; f.src=r.page; };
+}
+$('#nav').onclick = e => { const b = e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on', x===b));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on', x.id===b.dataset.t));
+  ({overview:loadOverview, games:loadGames, genres:loadGenres, proba:loadProba, plan:loadPlan, crawl:loadCrawl, nouveau:loadNouveau})[b.dataset.t]();
+};
+
+function card(v,l){ return `<div class="card"><div class="v">${v}</div><div class="l">${l}</div></div>` }
+
+// ---------- vue d'ensemble
+async function loadOverview(){
+  try{
+    const s = await api('/api/status');
+    $('#ov-cards').innerHTML = card(n(s.games),'jeux en base') + card(n(s.enriched),'jeux enrichis (passes, badges…)') +
+      card(n(s.random_sample),'échantillon aléatoire') + card(n(s.snapshots),'relevés horodatés') +
+      card(n(s.passes),'game passes') + card(n(s.badges),'badges') + card(n(s.creators),'créateurs');
+    const order = ['0','1-9','10-99','100-999','1k-10k','10k-100k','100k+'];
+    const d = Object.fromEntries(s.playing_dist.map(x=>[x.b,x.n]));
+    chart('ch-dist',{type:'bar',data:{labels:order,datasets:[{data:order.map(k=>d[k]||0),backgroundColor:'#4f8cff'}]},
+      options:{plugins:{legend:{display:false}},scales:{y:{type:'logarithmic'}}}});
+    const g = await api('/api/genres',{min_visits:1});
+    const top = g.rows.slice(0,14);
+    chart('ch-genre',{type:'bar',data:{labels:top.map(x=>x.genre),datasets:[{data:top.map(x=>x.playing_total),backgroundColor:'#3ecf8e'}]},
+      options:{indexAxis:'y',plugins:{legend:{display:false}}}});
+    const r = await api('/api/games',{sort:'visits_per_day_recent',limit:15,min_visits:1});
+    $('#ov-rising').innerHTML = gameTable(r.rows, ['visits_per_day_recent','playing','like_ratio','age_days']);
+  }catch(e){ $('#ov-cards').innerHTML = `<p class="err">${esc(e.message)}. Lance d'abord une collecte.</p>` }
+}
+
+// ---------- jeux
+const COLS = {
+  playing:['Joueurs',n], visits:['Visites',n], favorites:['Favoris',n], like_ratio:['Likes',v=>pct(v,0)],
+  fav_per_1k_visits:['Fav/1k vis.',v=>v==null?'–':v.toFixed(1)], visits_per_day_recent:['Visites/j récent',n],
+  returning_share:['Retour est.',v=>pct(v,0)], n_passes:['Passes',n], price_median:['Prix méd.',n],
+  n_badges:['Badges',n], age_days:['Âge (j)',n], days_since_update:['MAJ il y a (j)',n],
+  quality_score:['Qualité',scoreCell], retention_score:['Rétention',scoreCell], monetization_score:['Monét.',scoreCell],
+  design_score:['Conception',scoreCell]
+};
+let gState = {sort:'playing', order:'desc', offset:0, limit:50};
+function gameTable(rows, cols, sortable=false){
+  const th = c => `<th ${sortable?`data-s="${c}"`:''}>${COLS[c][0]}${sortable&&gState.sort===c?(gState.order==='desc'?' ▼':' ▲'):''}</th>`;
+  return `<thead><tr><th class="l">Jeu</th><th class="l">Genre</th>${cols.map(th).join('')}</tr></thead><tbody>` +
+    rows.map(r=>`<tr data-id="${r.universe_id}"><td class="l">${r.icon_url?`<img loading="lazy" src="${esc(r.icon_url)}">`:''}${esc((r.name||'').slice(0,42))}<div class="muted small">${esc(r.creator_name||'')}${r.in_random_sample?' · <span class="pill">aléatoire</span>':''}</div></td>
+      <td class="l"><span class="pill">${esc(r.genre)}</span></td>${cols.map(c=>`<td>${COLS[c][1](r[c])}</td>`).join('')}</tr>`).join('') + '</tbody>';
+}
+function filt(){ return {q:$('#f-q').value, genre:$('#f-genre').value, min_playing:$('#f-minp').value, max_playing:$('#f-maxp').value,
+  min_visits:$('#f-minv').value, max_age:$('#f-age').value, min_quality:$('#f-qual').value, sample:$('#f-sample').value, reviewed:$('#f-rev').value} }
+async function loadGames(){
+  try{
+    const r = await api('/api/games', {...filt(), ...gState});
+    const cols = ['playing','visits','like_ratio','fav_per_1k_visits','visits_per_day_recent','n_passes','n_badges','age_days','days_since_update','quality_score','retention_score','monetization_score','design_score'];
+    $('#g-table').innerHTML = gameTable(r.rows, cols, true);
+    $('#g-count').textContent = `${nf.format(r.total)} jeux`;
+    $('#pg-info').textContent = `${gState.offset+1}–${Math.min(gState.offset+gState.limit, r.total)}`;
+  }catch(e){ $('#g-table').innerHTML = `<tr><td class="err">${esc(e.message)}</td></tr>` }
+}
+$('#g-table').onclick = e => { const th = e.target.closest('th[data-s]');
+  if (th){ const s = th.dataset.s; gState.order = (gState.sort===s && gState.order==='desc')?'asc':'desc'; gState.sort=s; gState.offset=0; return loadGames(); }
+  const tr = e.target.closest('tr[data-id]'); if (tr) openGame(tr.dataset.id); };
+['#ov-rising'].forEach(s=>$(s).onclick = e => { const tr = e.target.closest('tr[data-id]'); if (tr) openGame(tr.dataset.id); });
+$('#f-go').onclick = () => { gState.offset=0; loadGames(); };
+$('#f-q').onkeydown = e => { if (e.key==='Enter'){ gState.offset=0; loadGames(); } };
+$('#pg-prev').onclick = () => { gState.offset=Math.max(0,gState.offset-gState.limit); loadGames(); };
+$('#pg-next').onclick = () => { gState.offset+=gState.limit; loadGames(); };
+
+// ---------- fiche jeu
+async function openGame(id){
+  const d = await api('/api/game/'+id); const g = d.game;
+  const kv = (l,v) => `<div><span>${l}</span><span>${v}</span></div>`;
+  $('#mbox').innerHTML = `<div style="display:flex;gap:14px;align-items:center">${g.icon_url?`<img src="${esc(g.icon_url)}" style="width:72px;height:72px;border-radius:12px">`:''}
+    <div><h2 style="margin:0">${esc(g.name)}</h2><div class="muted">${esc(g.creator_name)} (${esc(g.creator_type)}${g.creator_verified?', vérifié':''}) · <span class="pill">${esc(g.genre)}</span> ${esc(g.genre_l2||'')}</div>
+    <a href="https://www.roblox.com/games/${g.root_place_id}" target="_blank" style="color:var(--accent)">Ouvrir sur Roblox ↗</a></div>
+    <div style="margin-left:auto"><button class="btn ghost" onclick="$('#modal').style.display='none'">Fermer ✕</button></div></div>
+    <div class="kv">${kv('Joueurs connectés',n(g.playing))}${kv('Pic 7 j',n(g.playing_peak))}${kv('Visites',n(g.visits))}${kv('Favoris',n(g.favorites))}
+      ${kv('Likes',pct(g.like_ratio))}${kv('Favoris / 1k visites',g.fav_per_1k_visits?.toFixed(2)??'–')}${kv('Visites / jour (vie)',n(g.visits_per_day))}
+      ${kv('Visites / jour (récent)',n(g.visits_per_day_recent))}${kv('Nouveaux joueurs / jour (badge)',n(g.new_players_day))}${kv('Part de retours estimée',pct(g.returning_share,0))}
+      ${kv('Joueurs max / serveur',n(g.max_players))}${kv('Créé le',(g.created||'').slice(0,10))}${kv('Mis à jour le',(g.updated||'').slice(0,10))}
+      ${kv('Mises à jour vues',n(g.updates_seen))}${kv('Images / vidéos',`${n(g.n_media)} / ${n(g.n_videos)}`)}${kv('Discord',g.has_discord==null?'–':g.has_discord?'oui':'non')}
+      ${kv('Jeux du créateur',n(g.creator_games))}${kv('Membres du groupe',n(g.creator_members))}
+      ${kv('Score qualité',scoreCell(g.quality_score))}${kv('Score rétention',scoreCell(g.retention_score))}${kv('Score monétisation',scoreCell(g.monetization_score))}</div>
+    ${designBlock(d)}
+    <div class="grid2"><div><h3>Historique</h3><canvas id="ch-hist" height="160"></canvas></div>
+      <div><h3>Game passes (${d.passes.length})</h3><div class="tablewrap" style="max-height:220px;overflow:auto"><table>${d.passes.map(p=>`<tr><td class="l">${esc(p.name)}</td><td>${p.price!=null?p.price+' R$':'pas en vente'}</td></tr>`).join('')||'<tr><td class="l muted">aucun</td></tr>'}</table></div></div></div>
+    <h3>Badges (${d.badges.length}), entonnoir de progression</h3><canvas id="ch-badges" height="${Math.min(60+d.badges.length*14,380)}"></canvas>
+    <h3>Description</h3><p class="muted small" style="white-space:pre-wrap;max-height:200px;overflow:auto">${esc(g.description||'')}</p>
+    <p class="muted small">Découvert via : ${d.sources.map(s=>esc(s.source+(s.detail?' ('+s.detail+')':''))).join(', ')||'–'}${d.sorts.length?' · Classements : '+d.sorts.map(s=>esc(s.sort_name)+' #'+s.best).join(', '):''}</p>`;
+  $('#modal').style.display='flex';
+  const h = d.history;
+  chart('ch-hist',{type:'line',data:{labels:h.map(x=>x.collected_at.slice(5,16).replace('T',' ')),
+    datasets:[{label:'Joueurs',data:h.map(x=>x.playing),borderColor:'#4f8cff',yAxisID:'y'},{label:'Favoris',data:h.map(x=>x.favorites),borderColor:'#f5b84a',yAxisID:'y2'}]},
+    options:{scales:{y2:{position:'right',grid:{display:false}}},elements:{point:{radius:0}}}});
+  const b = d.badges.slice(0,25); const top = b[0]?.awarded||1;
+  chart('ch-badges',{type:'bar',data:{labels:b.map(x=>x.name.slice(0,30)),datasets:[{label:'% des joueurs du badge le plus obtenu',data:b.map(x=>100*(x.awarded||0)/top),backgroundColor:'#3ecf8e'}]},
+    options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{max:100}}}});
+}
+$('#modal').onclick = e => { if (e.target.id==='modal') e.target.style.display='none' };
+
+function designBlock(d){
+  const r = d.review;
+  if (!r) return `<div class="panel"><h3>Conception</h3><p class="muted small">Pas encore noté. Pour noter des jeux : <code>python -m roblox_tracker review-export -n 50</code> (voir README).</p></div>`;
+  const sub = Object.entries(d.criteria).map(([k,l])=>`<div style="display:grid;grid-template-columns:220px 1fr 44px;gap:8px;align-items:center;margin:3px 0">
+    <span class="muted small">${esc(l)} <span class="small">(${d.weights[k]} %)</span></span><div class="bar"><i style="width:${r[k]??0}%;background:hsl(${Math.round((r[k]??0)*1.2)} 60% 45%)"></i></div><span>${r[k]==null?'–':Math.round(r[k])}</span></div>`).join('');
+  const hooks = (r.retention_hooks||'').split(',').filter(Boolean).map(h=>`<span class="pill">${esc((d.hooks[h]||h).split(' (')[0])}</span>`).join(' ');
+  return `<div class="panel"><h3>Conception ${scoreCell(r.design_score)} <span class="muted small">noté par ${esc(r.reviewer||'?')} le ${esc((r.reviewed_at||'').slice(0,10))}</span></h3>
+    <div class="grid2"><div>${sub}</div><div class="kv" style="grid-template-columns:1fr;margin:0">
+      <div><span>Public visé</span><span>${esc(r.target_audience||'–')} ${r.target_age?'('+esc(r.target_age)+' ans)':''}</span></div>
+      <div><span>Style visuel</span><span>${esc(r.visual_style||'–')}</span></div>
+      <div><span>Boucle principale</span><span style="text-align:right;white-space:normal">${esc(r.core_loop||'–')}</span></div></div></div>
+    <p style="margin:8px 0 4px">${hooks||'<span class="muted small">aucune boucle de rétention repérée</span>'}</p>
+    <div class="grid2"><p class="small"><b style="color:var(--good)">Forces :</b> ${esc(r.strengths||'–')}</p><p class="small"><b style="color:var(--bad)">Faiblesses :</b> ${esc(r.weaknesses||'–')}</p></div>
+    ${r.notes?`<p class="muted small">${esc(r.notes)}</p>`:''}</div>`;
+}
+
+// ---------- genres
+async function loadGenres(){
+  const g = await api('/api/genres',{sample:$('#gn-sample').value, min_visits:$('#gn-minv').value});
+  const rows = g.rows;
+  $('#gn-table').innerHTML = `<thead><tr><th class="l">Genre</th><th>Jeux</th><th>Joueurs total</th><th>Moy./jeu</th><th>Médiane</th><th>% ≥100 joueurs</th><th>% ≥1000</th><th>Jeux < 6 mois</th><th>% ≥100 (récents)</th><th>Likes moy.</th><th>Qualité</th><th>Rétention</th><th>Conception moy. (notés)</th><th>Passes moy.</th><th>Prix méd. moy.</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td class="l">${esc(r.genre)}</td><td>${n(r.n)}</td><td>${n(r.playing_total)}</td><td>${n(r.playing_mean)}</td><td>${n(r.playing_median)}</td>
+    <td>${pct(r.share_100)}</td><td>${pct(r.share_1000)}</td><td>${n(r.recent_6m)}</td><td>${pct(r.recent_share_100)}</td><td>${pct(r.like_ratio,0)}</td>
+    <td>${scoreCell(r.quality)}</td><td>${scoreCell(r.retention)}</td><td>${scoreCell(r.design)} <span class="muted small">(${n(r.n_reviewed)})</span></td><td>${r.passes?.toFixed(1)??'–'}</td><td>${n(r.price_median)}</td></tr>`).join('')+'</tbody>';
+  const max = Math.max(...rows.map(r=>r.playing_total),1);
+  chart('ch-scatter',{type:'bubble',data:{datasets:rows.map((r,i)=>({label:r.genre,data:[{x:r.n,y:r.playing_mean,r:4+22*Math.sqrt(r.playing_total/max)}],
+    backgroundColor:`hsla(${(i*47)%360} 70% 60% / .6)`}))},options:{scales:{x:{type:'logarithmic',title:{display:true,text:'nb de jeux'}},y:{type:'logarithmic',title:{display:true,text:'joueurs moyens / jeu'}}},
+    plugins:{tooltip:{callbacks:{label:c=>`${c.dataset.label} : ${c.raw.x} jeux, ${Math.round(c.raw.y)} joueurs/jeu`}}}}});
+}
+$('#gn-go').onclick = loadGenres;
+
+// ---------- probabilités
+let dimsLoaded = false;
+async function loadProba(){
+  try{
+    const q = {metric:$('#p-metric').value, threshold:$('#p-thr').value, dim:$('#p-dim').value||'genre', genre:$('#p-genre').value,
+      max_age:$('#p-age').value, min_visits:$('#p-minv').value, sample:$('#p-sample').value, min_n:$('#p-minn').value};
+    const r = await api('/api/proba', q);
+    if (!dimsLoaded){ $('#p-dim').innerHTML = Object.entries(r.dimensions).map(([k,v])=>`<option value="${k}">${v}</option>`).join(''); dimsLoaded = true; }
+    $('#p-cards').innerHTML = card(nf.format(r.n),'jeux analysés') + card(nf.format(r.k),'atteignent l\'objectif') + card(pct(r.base,2),'probabilité de base');
+    const d = r.detail; $('#p-dtitle').textContent = 'Par ' + d.label.toLowerCase();
+    const rows = d.rows.filter(x=>x.enough);
+    chart('ch-proba',{type:'bar',data:{labels:rows.map(x=>x.bucket),datasets:[{label:'% qui atteint l\'objectif',data:rows.map(x=>100*x.rate),backgroundColor:rows.map(x=>x.lift>=1?'#3ecf8e':'#ff6b6b')}]},
+      options:{indexAxis:'y',plugins:{legend:{display:false}}}});
+    const ftab = (rs, withDim) => `<thead><tr>${withDim?'<th class="l">Caractéristique</th>':''}<th class="l">Valeur</th><th>Jeux</th><th>Réussite</th><th>Intervalle 95 %</th><th>Lift</th></tr></thead><tbody>`+
+      rs.map(x=>`<tr style="${x.enough?'':'opacity:.45'}">${withDim?`<td class="l">${esc(x.dim)}</td>`:''}<td class="l">${esc(x.bucket)}</td><td>${n(x.n)}</td><td>${pct(x.rate)}</td><td class="muted">${pct(x.lo)} – ${pct(x.hi)}</td>
+      <td style="color:${x.lift>=1?'var(--good)':'var(--bad)'}">×${x.lift?.toFixed(2)??'–'}</td></tr>`).join('')+'</tbody>';
+    $('#p-detail').innerHTML = ftab(d.rows,false);
+    $('#p-top').innerHTML = ftab(r.top_factors,true);
+    $('#p-worst').innerHTML = ftab(r.worst_factors,true);
+  }catch(e){ $('#p-cards').innerHTML = `<p class="err">${esc(e.message)}</p>` }
+}
+$('#p-go').onclick = loadProba;
+
+// ---------- plan de jeu
+const fmtv = (k,v) => v==null ? '–' : (k==='badge_2nd_ratio' ? pct(v,0) : k==='design_score' ? Math.round(v) : n(v));
+async function loadPlan(){
+  try{
+    const r = await api('/api/plan', {genre:$('#pl-genre').value, metric:$('#pl-metric').value, threshold:$('#pl-thr').value,
+      min_visits:$('#pl-minv').value, max_age:$('#pl-age').value, sample:$('#pl-sample').value});
+    $('#pl-warn').innerHTML = r.warnings.map(w=>`<div class="help" style="border-color:var(--warn)">⚠️ ${esc(w)}</div>`).join('');
+    $('#pl-cards').innerHTML = card(esc(r.genre),'genre') + card(nf.format(r.n_win),'gagnants (atteignent l\'objectif)') +
+      card(nf.format(r.n_lose),'perdants') + card(pct(r.base,1),'taux de réussite dans ce genre');
+    $('#pl-num').innerHTML = '<thead><tr><th class="l">Critère</th><th>Gagnants</th><th>Perdants</th><th>n (G / P)</th></tr></thead><tbody>' +
+      r.numeric.map(x=>{ const hi = x.win!=null && x.lose!=null && x.win!==x.lose;
+        return `<tr><td class="l">${esc(x.label)}</td><td style="${hi?'color:var(--good);font-weight:600':''}">${fmtv(x.key,x.win)}</td><td>${fmtv(x.key,x.lose)}</td><td class="muted">${n(x.n_win)} / ${n(x.n_lose)}</td></tr>`}).join('') + '</tbody>';
+    $('#pl-models').innerHTML = '<thead><tr><th class="l">Jeu</th><th>Objectif</th><th>Âge (j)</th><th>Joueurs max</th><th>Passes</th><th>Conception</th></tr></thead><tbody>' +
+      r.models.map(m=>`<tr data-id="${m.universe_id}"><td class="l">${m.icon_url?`<img loading="lazy" src="${esc(m.icon_url)}">`:''}${esc((m.name||'').slice(0,38))}<div class="muted small">${esc(m.creator_name||'')}${m.visual_style?' · '+esc(m.visual_style):''}</div></td>
+        <td>${n(m.value)}</td><td>${n(m.age_days)}</td><td>${n(m.max_players)}</td><td>${n(m.n_passes)}</td><td>${scoreCell(m.design_score)}</td></tr>`).join('') + '</tbody>';
+    const two = (id, labels, w, l, fmt) => chart(id,{type:'bar',data:{labels,datasets:[{label:'Gagnants',data:w,backgroundColor:'#3ecf8e'},{label:'Perdants',data:l,backgroundColor:'#ff6b6b'}]},
+      options:{plugins:{tooltip:{callbacks:{label:c=>`${c.dataset.label} : ${fmt(c.raw)}`}}},scales:{y:{ticks:{callback:v=>fmt(v)}}}}});
+    two('ch-plprice', r.price_ranges.map(x=>x.value), r.price_ranges.map(x=>x.win), r.price_ranges.map(x=>x.lose), v=>pct(v,0));
+    two('ch-plfunnel', r.badge_funnel.map(x=>'badge '+x.rank), r.badge_funnel.map(x=>x.win), r.badge_funnel.map(x=>x.lose), v=>pct(v,0));
+    const cmp = (rows, label='Valeur') => `<thead><tr><th class="l">${label}</th><th>Gagnants</th><th>Perdants</th><th>Écart</th></tr></thead><tbody>` +
+      rows.map(x=>{ const dlt = (x.win??0)-(x.lose??0); return `<tr><td class="l">${esc(x.value)}</td><td>${pct(x.win,0)}</td><td>${pct(x.lose,0)}</td>
+        <td style="color:${dlt>=0?'var(--good)':'var(--bad)'}">${dlt>=0?'+':''}${(dlt*100).toFixed(0)} pts</td></tr>`}).join('') + '</tbody>';
+    $('#pl-pnames').innerHTML = r.pass_names.length ? cmp(r.pass_names,'Nom du pass (part des jeux)') : '<tr><td class="l muted">aucun pass enrichi dans ce genre</td></tr>';
+    $('#pl-words').innerHTML = cmp(r.title_words.rows,'Mot (part des titres)');
+    $('#pl-cats').innerHTML = r.categories.map(c=>`<div><h3 class="small">${esc(c.label)} <span class="muted">(${n(c.n_win)} G / ${n(c.n_lose)} P)</span></h3>
+      <div class="tablewrap">${c.rows.length?`<table>${cmp(c.rows)}</table>`:'<p class="muted small">pas de données</p>'}</div></div>`).join('');
+  }catch(e){ $('#pl-cards').innerHTML = `<p class="err">${esc(e.message)}</p>` }
+}
+$('#pl-go').onclick = loadPlan;
+$('#pl-models').onclick = e => { const tr = e.target.closest('tr[data-id]'); if (tr) openGame(tr.dataset.id); };
+
+// ---------- collecte
+async function loadCrawl(){
+  const s = await api('/api/status');
+  $('#cr-cards').innerHTML = card(n(s.games),'jeux') + card(`${n(s.keywords_done)} / ${n(s.keywords)}`,'mots-clés terminés') +
+    card(`${n(s.creators_expanded)} / ${n(s.creators)}`,'créateurs explorés') + card(n(s.enriched),'jeux enrichis') +
+    card((s.last_snapshot||'–').slice(0,16).replace('T',' '),'dernier relevé (UTC)') + card((s.metrics_at||'–').slice(0,16).replace('T',' '),'indicateurs calculés');
+  $('#cr-sources').innerHTML = '<thead><tr><th class="l">Source</th><th>Jeux</th></tr></thead>'+s.sources.map(x=>`<tr><td class="l">${esc(x.source)}</td><td>${n(x.n)}</td></tr>`).join('');
+  $('#cr-probes').innerHTML = '<thead><tr><th class="l">Mode</th><th>IDs testés</th><th>Jeux trouvés</th><th>Taux</th></tr></thead>'+s.probes.map(x=>`<tr><td class="l">${esc(x.mode)}</td><td>${n(x.probed)}</td><td>${n(x.found)}</td><td>${pct(x.found/x.probed)}</td></tr>`).join('');
+  $('#cr-runs').innerHTML = '<thead><tr><th class="l">#</th><th class="l">Type</th><th class="l">Début (UTC)</th><th>Jeux</th><th>Erreurs</th></tr></thead>'+s.runs.map(x=>`<tr><td class="l">${x.id}</td><td class="l">${esc(x.kind||'')}</td><td class="l">${esc((x.started_at||'').slice(0,16).replace('T',' '))}</td><td>${n(x.n_games)}</td><td>${n(x.n_errors||0)}</td></tr>`).join('');
+}
+
+// ---------- init
+(async () => {
+  try{ const gl = await api('/api/genre_list'); const opts = gl.map(x=>`<option>${esc(x.genre)}</option>`).join('');
+    $('#f-genre').innerHTML += opts; $('#p-genre').innerHTML += opts; $('#pl-genre').innerHTML += opts; }catch(e){}
+  if (!window.Chart) document.body.insertAdjacentHTML('afterbegin','<p class="err" style="padding:8px 24px">Graphiques indisponibles (pas d\'accès internet à cdn.jsdelivr.net). Les tableaux fonctionnent.</p>');
+  loadOverview();
+})();
+</script>
+</body>
+</html>

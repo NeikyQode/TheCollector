@@ -1,0 +1,36 @@
+# Secrets et réglages locaux
+.env
+.env.*
+!.env.example
+serveur/ip.txt
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+*.ppk
+cookies*.txt
+
+# Données, journaux, sauvegardes
+data/
+exports/
+captures/
+reviews/lot_*/
+machine/
+*.db
+*.db-*
+*.sqlite*
+*.log
+*_log.txt
+*.zip
+*.tgz
+*.bak
+_sauvegarde*/
+serveur/verification/
+serveur/_ancien/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/

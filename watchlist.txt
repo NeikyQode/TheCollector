@@ -1,0 +1,2 @@
+# Jeux à toujours suivre, un universeId par ligne (les commentaires après # sont ignorés).
+# Astuce : pour un jeu dont tu n'as que l'URL (placeId), utilise `collect --place-ids <id>`.

@@ -1,0 +1,1 @@
+# Suivi rapproché (crawl) : un universeId par ligne, relevé toutes les 10 minutes. Les commentaires après # sont ignorés.

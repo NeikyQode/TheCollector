@@ -1,0 +1,10 @@
+# Chaines YouTube de devs Roblox a suivre (toutes leurs videos sont lues).
+# Une chaine par ligne, au choix :
+#   @pseudo                       (le @ de la chaine, visible sous son nom sur YouTube)
+#   https://www.youtube.com/...   (lien de la chaine)
+#   UCxxxxxxxxxxxxxxxxxxxxxx      (identifiant de chaine)
+#   nom:Nom De La Chaine          (cherche la chaine par son nom ; si introuvable, le rapport le dit)
+# Le # sert aux commentaires.
+
+nom:Tizzy RBLX                  # monetisation, algorithme, pub, ses jeux a 100k$/mois (deja lu en partie)
+UCzXQoleXmGTG4Ybob88i_tA        # MoseyTube77 : "My Roblox Game Made $43,292", produits qui vendent
